@@ -61,21 +61,31 @@ class DatabaseTableModel extends BaseModel
     protected static $schema = null;
 
     /**
+     * getSearchPath
+     */
+    protected static function getSearchPath()
+    {
+        return DB::getConfig('search_path', null)
+            ? DB::getConfig('search_path', null) . '.'
+            : '';
+    }
+
+    /**
      * listPluginTables
      */
     public static function listPluginTables($pluginCode)
     {
         $pluginCodeObj = new PluginCode($pluginCode);
         $prefix = $pluginCodeObj->toDatabasePrefix(true);
+        $search_path = self::getSearchPath();
 
         $tables = self::getSchemaManager()->listTableNames();
-
-        $foundTables = array_filter($tables, function ($item) use ($prefix) {
-            return Str::startsWith($item, $prefix);
+        $foundTables = array_filter($tables, function ($item) use ($prefix, $search_path) {
+            return Str::startsWith($item, $search_path . $prefix);
         });
 
-        $unprefixedTables = array_map(function($table) {
-            return substr($table, mb_strlen(Db::getTablePrefix()));
+        $unprefixedTables = array_map(function($table) use ($search_path) {
+            return substr($table, mb_strlen($search_path . Db::getTablePrefix()));
         }, $foundTables);
 
         return $unprefixedTables;
@@ -86,7 +96,7 @@ class DatabaseTableModel extends BaseModel
      */
     public static function tableExists($name)
     {
-        return self::getSchema()->hasTable(Db::getTablePrefix() . $name);
+        return self::getSchema()->hasTable(self::getSearchPath() . Db::getTablePrefix() . $name);
     }
 
     /**
@@ -112,7 +122,7 @@ class DatabaseTableModel extends BaseModel
      */
     protected function getFullTableName()
     {
-        return Db::getTablePrefix() . $this->name;
+        return self::getSearchPath() . Db::getTablePrefix() . $this->name;
     }
 
     /**
