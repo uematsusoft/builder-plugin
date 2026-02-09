@@ -472,7 +472,13 @@ class DatabaseTableModel extends BaseModel
             $params['sslmode'] = $configArray['sslmode'];
         }
 
-        return DriverManager::getConnection($params, new Configuration);
+        $doctrineConnection = DriverManager::getConnection($params, new Configuration);
+
+        if ($doctrineDriver === 'pdo_pgsql' && isset($configArray['search_path'])) {
+            $doctrineConnection->executeStatement("SET search_path TO {$configArray['search_path']}");
+        }
+        
+        return $doctrineConnection;
     }
 
     /**
